@@ -106,9 +106,14 @@
         </div>
 
         <div class="form-group">
-          <label>Rent</label>
-          <input type="number" id="rent" placeholder="Enter rent">
-        </div>
+  <label>Rent</label>
+  <input
+    type="number"
+    id="rent"
+    placeholder="Enter rent"
+    oninput="updatePaymentArrangement()"
+  >
+</div>
 
         <div class="form-group">
           <label>Rent Due Day</label>
@@ -189,6 +194,99 @@
             id="rentAgreementDueDate"
           >
         </div>
+
+        <!-- RENT PAYMENT ARRANGEMENT -->
+
+<div class="form-group full-width payment-arrangement"
+     id="paymentArrangementSection">
+
+  <h3>Rent Payment Arrangement</h3>
+
+  <p class="payment-description">
+    Specify how the tenant normally pays the monthly rent.
+  </p>
+
+  <div class="form-group">
+    <label for="cashAmount">Cash Amount (₹)</label>
+
+    <input
+      type="number"
+      id="cashAmount"
+      min="0"
+      step="0.01"
+      placeholder="Enter cash amount"
+      oninput="updatePaymentArrangement()"
+    >
+  </div>
+
+  <div class="bank-payment-section">
+
+    <h4>Bank Account Distribution</h4>
+
+    <div id="bankPaymentRows"></div>
+
+    <button
+      type="button"
+      class="add-account-btn"
+      onclick="addBankPaymentRow()"
+    >
+      + Add Another Account
+    </button>
+
+  </div>
+
+  <div class="payment-summary">
+
+    <div class="payment-summary-row">
+      <span>Monthly Rent</span>
+      <strong id="paymentTotalRent">₹0</strong>
+    </div>
+
+    <div class="payment-summary-row">
+      <span>Total Cash</span>
+      <strong id="paymentTotalCash">₹0</strong>
+    </div>
+
+    <div class="payment-summary-row">
+      <span>Total Bank Amount</span>
+      <strong id="paymentTotalBank">₹0</strong>
+    </div>
+
+    <div class="payment-summary-row payment-total-row">
+      <span>Total Allocated Rent</span>
+      <strong id="paymentTotalAllocated">₹0</strong>
+    </div>
+
+    <div class="payment-summary-row">
+      <span>Unallocated Amount</span>
+      <strong id="paymentRemaining">₹0</strong>
+    </div>
+
+    <div
+      id="paymentValidationMessage"
+      class="payment-validation"
+      aria-live="polite"
+    >
+      Payment arrangement not configured.
+    </div>
+
+  </div>
+
+</div>
+
+<!-- GENERAL TENANT NOTES -->
+
+<div class="form-group full-width">
+
+  <label for="tenantNotes">Tenant Notes (Optional)</label>
+
+  <textarea
+    id="tenantNotes"
+    rows="4"
+    placeholder="Enter any additional information about the tenant..."
+  ></textarea>
+
+</div>
 
         <!-- DOCUMENTS -->
 
