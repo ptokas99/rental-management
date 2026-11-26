@@ -297,3 +297,326 @@ a {
   font-size: 14px;
   line-height: 1.8;
 }
+
+/* =========================================
+   RENT PAYMENT ARRANGEMENT
+========================================= */
+
+.payment-arrangement {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 20px;
+  gap: 16px;
+  min-width: 0;
+}
+
+.payment-arrangement h3 {
+  margin: 0;
+  font-size: 20px;
+  color: #111827;
+}
+
+.payment-description {
+  margin: 0;
+  font-size: 14px;
+  color: #6b7280;
+  line-height: 1.5;
+}
+
+/* BANK ACCOUNT DISTRIBUTION */
+
+.bank-payment-section {
+  margin-top: 4px;
+}
+
+.bank-payment-section h4 {
+  margin: 0 0 14px;
+  font-size: 16px;
+  color: #374151;
+}
+
+#bankPaymentRows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bank-payment-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 14px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+
+.bank-payment-row .form-group {
+  min-width: 0;
+}
+
+.bank-payment-row label {
+  font-size: 13px;
+  color: #374151;
+}
+
+/* ADD ACCOUNT BUTTON */
+
+.add-account-btn {
+  width: 100%;
+  margin-top: 14px;
+  background: #eff6ff;
+  color: #2563eb;
+  border: 1px dashed #93c5fd;
+  font-weight: 700;
+}
+
+.add-account-btn:hover {
+  background: #dbeafe;
+}
+
+/* REMOVE ACCOUNT BUTTON */
+
+.remove-account-btn {
+  background: #fee2e2;
+  color: #dc2626;
+  padding: 13px 15px;
+  font-weight: 700;
+}
+
+.remove-account-btn:hover {
+  background: #fecaca;
+}
+
+/* PAYMENT SUMMARY */
+
+.payment-summary {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.payment-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+  font-size: 15px;
+}
+
+.payment-summary-row strong {
+  color: #111827;
+  white-space: nowrap;
+}
+
+.payment-total-row {
+  border-top: 1px solid #e5e7eb;
+  padding-top: 14px;
+  margin-top: 14px;
+  font-weight: 700;
+}
+
+/* PAYMENT VALIDATION */
+
+.payment-validation {
+  padding: 12px;
+  margin-top: 16px;
+  border-radius: 10px;
+  background: #f3f4f6;
+  color: #6b7280;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.payment-validation.valid {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.payment-validation.invalid {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+.payment-validation.warning {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+/* TENANT NOTES */
+
+#tenantNotes {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  font-size: 15px;
+  font-family: inherit;
+  background: #ffffff;
+  resize: vertical;
+  min-height: 100px;
+  line-height: 1.5;
+}
+
+#tenantNotes:focus {
+  outline: none;
+  border-color: #111827;
+  box-shadow: 0 0 0 3px rgba(17,24,39,0.12);
+}
+
+/* SAVED PAYMENT ARRANGEMENT IN TENANT DETAILS */
+
+.tenant-payment-details {
+  margin-top: 16px;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+
+.tenant-payment-details h4 {
+  margin: 0 0 14px;
+  font-size: 16px;
+  color: #111827;
+}
+
+.tenant-payment-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  font-size: 14px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.tenant-payment-row span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.tenant-payment-row strong {
+  white-space: nowrap;
+}
+
+.tenant-payment-total {
+  margin-top: 10px;
+  font-weight: 700;
+  border-top: 1px solid #e5e7eb;
+  padding-top: 12px;
+}
+
+.tenant-notes-display {
+  margin-top: 14px;
+  padding: 14px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  color: #92400e;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* MOBILE RESPONSIVENESS */
+
+@media (max-width: 650px) {
+
+  .payment-arrangement {
+    padding: 14px;
+  }
+
+  .bank-payment-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .remove-account-btn {
+    width: 100%;
+  }
+
+  .payment-summary {
+    padding: 14px;
+  }
+
+  .payment-summary-row {
+    font-size: 14px;
+  }
+
+  .tenant-payment-details {
+    padding: 12px;
+  }
+
+}
+
+/* =========================================
+   DASHBOARD RENT PAYMENT DISTRIBUTION
+========================================= */
+
+.dashboard-payment-split {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 14px;
+  margin: 14px 0;
+}
+
+.dashboard-payment-split h4 {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: #374151;
+}
+
+.cash-rent-row strong,
+.cash-rent-row span {
+  color: #15803d;
+  font-weight: 700;
+}
+
+.bank-rent-row strong,
+.bank-rent-row span {
+  color: #2563eb;
+  font-weight: 700;
+}
+
+.rent-distribution-bar {
+  display: flex;
+  height: 9px;
+  background: #e5e7eb;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 14px;
+}
+
+.cash-rent-bar {
+  background: #16a34a;
+  flex-shrink: 0;
+}
+
+.bank-rent-bar {
+  background: #2563eb;
+  flex-shrink: 0;
+}
+
+.unallocated-rent-row {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px;
+  background: #fef3c7;
+  color: #92400e;
+  border-radius: 8px;
+  font-size: 12px;
+}
