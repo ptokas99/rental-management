@@ -16,6 +16,27 @@ async function saveTenant() {
   }
   const tenantId = document.getElementById("tenantId").value;
 
+  const payment = getPaymentArrangement();
+
+if (payment.error) {
+  alert(payment.error);
+  return;
+}
+
+if (payment.configured && payment.remaining !== 0) {
+
+  alert(
+    "Please check the Rent Payment Arrangement.\n\n" +
+    "Monthly Rent: " +
+    formatPaymentAmount(payment.rent) + "\n" +
+    "Total Allocated: " +
+    formatPaymentAmount(payment.allocated) + "\n\n" +
+    "Cash and bank amounts must equal the monthly rent."
+  );
+
+  return;
+}
+
   const aadharFile = document.getElementById("aadharDocument").files[0];
   const rentAgreementFile = document.getElementById("rentAgreementDocument").files[0];
   const policeFile = document.getElementById("policeVerificationDocument").files[0];
@@ -30,6 +51,12 @@ async function saveTenant() {
     mobile: document.getElementById("mobile").value,
     tenantType: document.getElementById("tenantType").value,
     rent: document.getElementById("rent").value,
+
+cashAmount: payment.cashValue,
+
+bankPaymentSplit: payment.bankPaymentSplit,
+
+notes: document.getElementById("tenantNotes").value.trim(),
     rentDueDay: document.getElementById("rentDueDay").value,
     advance: document.getElementById("advance").value || 0,
     security: document.getElementById("security").value || 0,
@@ -136,7 +163,7 @@ function renderTenants() {
         <p><strong>Agreement Due:</strong> ${tenant.rentAgreementDueDate || "N/A"}</p>
         <p><strong>Mobile:</strong> ${tenant.mobile || "N/A"}</p>
         <p><strong>Tenant Type:</strong> ${tenant.tenantType || "Residential"}</p>
-
+        ${renderPaymentArrangement(tenant)}
         <div class="message-status">
 
   <div>
@@ -233,8 +260,12 @@ function editTenant(id) {
 
   document.getElementById("formTitle").innerText = "Edit Tenant";
   updateDocumentStatus(tenant);
-  toggleElectricityUnit();
-  window.scrollTo(0, 0);
+
+loadPaymentArrangement(tenant);
+
+toggleElectricityUnit();
+
+window.scrollTo(0, 0);
 }
 
 async function deleteTenant(id) {
@@ -293,7 +324,9 @@ function clearForm() {
   document.getElementById("tenantType").value = "Residential";
   document.getElementById("electricityCaNumber").value = "";
 
-  toggleElectricityUnit();
+clearPaymentArrangement();
+
+toggleElectricityUnit();
 }
 
 function toggleElectricityUnit() {
@@ -393,20 +426,46 @@ async function loadDashboard() {
 
     const monthlyCollection = rent + water + maintenance;
 
+    // Calculate rent payment distribution
+
+const cashRent = Number(tenant.cashAmount) || 0;
+
+const bankAccounts = Array.isArray(tenant.bankPaymentSplit)
+  ? tenant.bankPaymentSplit
+  : [];
+
+const bankRent = bankAccounts.reduce(
+  (sum, account) =>
+    sum + (Number(account?.amount) || 0),
+  0
+);
+
+const unallocatedRent = Math.round(
+  (rent - cashRent - bankRent) * 100
+) / 100;
+
     if (!propertyTotals[property]) {
       propertyTotals[property] = {
-        totalCollection: 0,
-        totalRent: 0,
-        totalWater: 0,
-        totalMaintenance: 0,
-        tenantCount: 0
-      };
+  totalCollection: 0,
+  totalRent: 0,
+  totalWater: 0,
+  totalMaintenance: 0,
+  totalCashRent: 0,
+  totalBankRent: 0,
+  totalUnallocatedRent: 0,
+  tenantCount: 0
+};
     }
 
     propertyTotals[property].totalCollection += monthlyCollection;
     propertyTotals[property].totalRent += rent;
     propertyTotals[property].totalWater += water;
     propertyTotals[property].totalMaintenance += maintenance;
+    propertyTotals[property].totalCashRent += cashRent;
+
+propertyTotals[property].totalBankRent += bankRent;
+
+propertyTotals[property].totalUnallocatedRent += unallocatedRent;
     propertyTotals[property].tenantCount += 1;
   });
 
@@ -443,6 +502,86 @@ function renderDashboard(propertyTotals) {
             <strong>Rent</strong>
             <span>₹${propertyTotals[property].totalRent.toLocaleString("en-IN")}</span>
           </div>
+
+          <!-- RENT PAYMENT DISTRIBUTION -->
+
+<div class="dashboard-payment-split">
+
+  <h4>Rent Distribution</h4>
+
+  <div class="stat-row cash-rent-row">
+    <strong>💵 Cash Rent</strong>
+    <span>
+      ${formatPaymentAmount(
+        propertyTotals[property].totalCashRent
+      )}
+    </span>
+  </div>
+
+  <div class="stat-row bank-rent-row">
+    <strong>🏦 Bank Rent</strong>
+    <span>
+      ${formatPaymentAmount(
+        propertyTotals[property].totalBankRent
+      )}
+    </span>
+  </div>
+
+  <div class="rent-distribution-bar">
+
+    <div
+      class="cash-rent-bar"
+      style="width: ${
+        propertyTotals[property].totalRent > 0
+          ? Math.max(0, Math.min(100,
+              propertyTotals[property].totalCashRent /
+              propertyTotals[property].totalRent * 100
+            ))
+          : 0
+      }%"
+    ></div>
+
+    <div
+      class="bank-rent-bar"
+      style="width: ${
+        propertyTotals[property].totalRent > 0
+          ? Math.max(0, Math.min(100,
+              propertyTotals[property].totalBankRent /
+              propertyTotals[property].totalRent * 100
+            ))
+          : 0
+      }%"
+    ></div>
+
+  </div>
+
+  ${
+    Math.round(
+      propertyTotals[property].totalUnallocatedRent * 100
+    ) !== 0
+
+    ? `
+      <div class="unallocated-rent-row">
+        ${
+          propertyTotals[property].totalUnallocatedRent > 0
+            ? "⚠ Unallocated Rent"
+            : "⚠ Overallocated Rent"
+        }
+
+        <strong>
+          ${formatPaymentAmount(
+            Math.abs(
+              propertyTotals[property].totalUnallocatedRent
+            )
+          )}
+        </strong>
+      </div>
+    `
+
+    : ""
+  }
+
+</div>
 
           <div class="stat-row">
             <strong>Water</strong>
@@ -834,4 +973,434 @@ async function openFestivalGreetingPopup() {
       "\n\nCheck Festival Greeting Log before retrying."
     );
   }
+}
+
+// =========================================
+// RENT PAYMENT ARRANGEMENT
+// =========================================
+
+function formatPaymentAmount(amount) {
+  return "₹" + Number(amount || 0).toLocaleString("en-IN", {
+    maximumFractionDigits: 2
+  });
+}
+
+function addBankPaymentRow(owner = "", amount = "") {
+
+  const container = document.getElementById("bankPaymentRows");
+
+  const row = document.createElement("div");
+
+  row.className = "bank-payment-row";
+
+  row.innerHTML = `
+    <div class="form-group">
+      <label>Account Holder / Owner</label>
+      <input
+        type="text"
+        class="bank-owner"
+        placeholder="Enter owner name"
+      >
+    </div>
+
+    <div class="form-group">
+      <label>Amount (₹)</label>
+      <input
+        type="number"
+        class="bank-amount"
+        min="0"
+        step="0.01"
+        placeholder="Enter amount"
+      >
+    </div>
+
+    <button
+      type="button"
+      class="remove-account-btn"
+    >
+      Remove
+    </button>
+  `;
+
+  const ownerInput = row.querySelector(".bank-owner");
+  const amountInput = row.querySelector(".bank-amount");
+
+  ownerInput.value = owner;
+  amountInput.value = amount;
+
+  ownerInput.addEventListener(
+    "input",
+    updatePaymentArrangement
+  );
+
+  amountInput.addEventListener(
+    "input",
+    updatePaymentArrangement
+  );
+
+  row.querySelector(".remove-account-btn")
+    .addEventListener("click", function () {
+      row.remove();
+      updatePaymentArrangement();
+    });
+
+  container.appendChild(row);
+
+  updatePaymentArrangement();
+}
+
+
+// =========================================
+// READ PAYMENT ARRANGEMENT
+// =========================================
+
+function getPaymentArrangement() {
+
+  const rentInput = document.getElementById("rent");
+  const cashInput = document.getElementById("cashAmount");
+
+  const rent = Number(rentInput.value || 0);
+  const cashAmount = Number(cashInput.value || 0);
+
+  const bankPaymentSplit = [];
+
+  let error = "";
+
+  function validAmount(value) {
+    return Number.isFinite(value) &&
+      value >= 0 &&
+      Math.abs(value * 100 - Math.round(value * 100)) < 0.000001 &&
+      Number.isSafeInteger(Math.round(value * 100));
+  }
+
+  if (!validAmount(cashAmount) || cashInput.validity.badInput) {
+    error = "Please enter a valid cash amount.";
+  }
+
+  const rows = document.querySelectorAll(
+    "#bankPaymentRows .bank-payment-row"
+  );
+
+  rows.forEach(row => {
+
+    const owner = row.querySelector(".bank-owner").value.trim();
+
+    const amountInput = row.querySelector(".bank-amount");
+    const amountText = amountInput.value;
+    const amount = Number(amountText || 0);
+
+    // Ignore completely empty account rows
+    if (!owner && !amountText && !amountInput.validity.badInput) return;
+
+    if (!owner) {
+      error = "Please enter the account holder name.";
+    }
+
+    if (!validAmount(amount) || amount <= 0 || amountInput.validity.badInput) {
+      error = "Please enter a valid positive bank amount.";
+    }
+
+    bankPaymentSplit.push({
+      owner: owner,
+      amount: amount
+    });
+
+  });
+
+  // Calculate in paise to avoid decimal rounding issues
+  const bankPaise = bankPaymentSplit.reduce(
+    (sum, account) => sum + Math.round(account.amount * 100),
+    0
+  );
+
+  const cashPaise = Math.round(cashAmount * 100);
+  const rentPaise = Math.round(rent * 100);
+
+  const allocatedPaise = cashPaise + bankPaise;
+
+  const configured =
+    cashInput.value !== "" ||
+    bankPaymentSplit.length > 0;
+
+  if (configured && (!validAmount(rent) || rent <= 0 || rentInput.validity.badInput)) {
+    error = "Please enter a valid monthly rent.";
+  }
+
+  return {
+    rent: rent,
+    cashAmount: cashAmount,
+    cashValue: cashInput.value === "" ? "" : cashAmount,
+    bankPaymentSplit: bankPaymentSplit,
+    bankTotal: bankPaise / 100,
+    allocated: allocatedPaise / 100,
+    remaining: (rentPaise - allocatedPaise) / 100,
+    configured: configured,
+    error: error
+  };
+}
+
+
+// =========================================
+// AUTOMATIC PAYMENT CALCULATIONS
+// =========================================
+
+function updatePaymentArrangement() {
+
+  const payment = getPaymentArrangement();
+
+  document.getElementById("paymentTotalRent").textContent =
+    formatPaymentAmount(payment.rent);
+
+  document.getElementById("paymentTotalCash").textContent =
+    formatPaymentAmount(payment.cashAmount);
+
+  document.getElementById("paymentTotalBank").textContent =
+    formatPaymentAmount(payment.bankTotal);
+
+  document.getElementById("paymentTotalAllocated").textContent =
+    formatPaymentAmount(payment.allocated);
+
+  document.getElementById("paymentRemaining").textContent =
+    formatPaymentAmount(payment.remaining);
+
+  const message = document.getElementById(
+    "paymentValidationMessage"
+  );
+
+  message.className = "payment-validation";
+
+  if (payment.error) {
+
+    message.classList.add("invalid");
+    message.textContent = payment.error;
+
+  } else if (!payment.configured) {
+
+    message.textContent =
+      "Payment arrangement not configured (optional).";
+
+  } else if (payment.remaining === 0) {
+
+    message.classList.add("valid");
+
+    message.textContent =
+      "✓ Payment arrangement matches monthly rent.";
+
+  } else if (payment.remaining > 0) {
+
+    message.classList.add("warning");
+
+    message.textContent =
+      formatPaymentAmount(payment.remaining) +
+      " rent amount is still unallocated.";
+
+  } else {
+
+    message.classList.add("invalid");
+
+    message.textContent =
+      "Allocated amount exceeds monthly rent by " +
+      formatPaymentAmount(Math.abs(payment.remaining)) + ".";
+
+  }
+
+}
+
+
+// =========================================
+// CLEAR PAYMENT ARRANGEMENT
+// =========================================
+
+function clearPaymentArrangement() {
+
+  document.getElementById("cashAmount").value = "";
+
+  document.getElementById("bankPaymentRows").innerHTML = "";
+
+  document.getElementById("tenantNotes").value = "";
+
+  updatePaymentArrangement();
+
+}
+
+
+// =========================================
+// LOAD SAVED PAYMENT ARRANGEMENT
+// =========================================
+
+function loadPaymentArrangement(tenant) {
+
+  document.getElementById("cashAmount").value =
+    tenant.cashAmount ?? "";
+
+  document.getElementById("tenantNotes").value =
+    tenant.notes || "";
+
+  document.getElementById("bankPaymentRows").innerHTML = "";
+
+  const accounts = Array.isArray(tenant.bankPaymentSplit)
+    ? tenant.bankPaymentSplit
+    : [];
+
+  accounts.forEach(account => {
+
+    if (!account || typeof account !== "object") return;
+
+    addBankPaymentRow(
+      account.owner || "",
+      account.amount ?? ""
+    );
+
+  });
+
+  updatePaymentArrangement();
+
+}
+
+// =========================================
+// SAFE DISPLAY OF PAYMENT DETAILS
+// =========================================
+
+function escapePaymentText(value) {
+
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+}
+
+// =========================================
+// RENDER SAVED PAYMENT ARRANGEMENT
+// =========================================
+
+function renderPaymentArrangement(tenant) {
+
+  const rent = Number(tenant.rent) || 0;
+
+  const cash = Number(tenant.cashAmount) || 0;
+
+  const accounts = Array.isArray(tenant.bankPaymentSplit)
+    ? tenant.bankPaymentSplit.filter(
+        account => account && typeof account === "object"
+      )
+    : [];
+
+  const notes = String(tenant.notes || "").trim();
+
+  const bankTotal = accounts.reduce(
+    (sum, account) =>
+      sum + Math.round((Number(account.amount) || 0) * 100),
+    0
+  ) / 100;
+
+  const allocated = (
+    Math.round(cash * 100) +
+    Math.round(bankTotal * 100)
+  ) / 100;
+
+  const remaining = (
+    Math.round(rent * 100) -
+    Math.round(allocated * 100)
+  ) / 100;
+
+  const configured =
+    (
+      tenant.cashAmount !== undefined &&
+      tenant.cashAmount !== null &&
+      tenant.cashAmount !== ""
+    ) ||
+    accounts.length > 0;
+
+  let html = `
+    <div class="tenant-payment-details">
+
+      <h4>Rent Payment Arrangement</h4>
+  `;
+
+  if (!configured) {
+
+    html += `
+      <div class="payment-validation">
+        Payment arrangement not configured.
+      </div>
+    `;
+
+  } else {
+
+    html += `
+      <div class="tenant-payment-row">
+        <span>💵 Cash</span>
+        <strong>${formatPaymentAmount(cash)}</strong>
+      </div>
+    `;
+
+    accounts.forEach(account => {
+
+      html += `
+        <div class="tenant-payment-row">
+          <span>🏦 ${escapePaymentText(account.owner)}</span>
+          <strong>
+            ${formatPaymentAmount(account.amount)}
+          </strong>
+        </div>
+      `;
+
+    });
+
+    html += `
+      <div class="tenant-payment-row">
+        <span>Total Bank Amount</span>
+        <strong>${formatPaymentAmount(bankTotal)}</strong>
+      </div>
+
+      <div class="tenant-payment-row tenant-payment-total">
+        <span>Total Allocated Rent</span>
+        <strong>${formatPaymentAmount(allocated)}</strong>
+      </div>
+    `;
+
+    if (remaining === 0) {
+
+      html += `
+        <div class="payment-validation valid">
+          ✓ Fully allocated
+        </div>
+      `;
+
+    } else if (remaining > 0) {
+
+      html += `
+        <div class="payment-validation warning">
+          ${formatPaymentAmount(remaining)} unallocated
+        </div>
+      `;
+
+    } else {
+
+      html += `
+        <div class="payment-validation invalid">
+          ${formatPaymentAmount(Math.abs(remaining))}
+          overallocated
+        </div>
+      `;
+
+    }
+
+  }
+
+  html += `</div>`;
+
+  if (notes) {
+
+    html += `
+      <div class="tenant-notes-display"><strong>📝 Tenant Notes</strong><br>${escapePaymentText(notes)}</div>
+    `;
+
+  }
+
+  return html;
+
 }
